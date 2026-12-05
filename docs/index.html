@@ -1,0 +1,989 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
+<title>찰나 아레나</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+/* Layout: one centered PC column; every duel reads as cobalt (me) against coral (rival) */
+:root{
+  --bg:#edf0f8; --surface:#ffffff; --surface2:#e2e7f4; --ink:#131a36; --muted:#566086; --line:#d0d6ea;
+  --me:#2d52ee; --me-ink:#ffffff; --rival:#d92d47; --rival-ink:#ffffff; --gold:#9a6700;
+  --arena:#151c3b; --arena2:#222c57; --arena-ink:#eef1ff; --arena-muted:#9ea8d4;
+  --go:#10874f; --stop:#b92c45; --target:#ff5a6e; --lit:#7d9bff;
+  --f-display:"Barlow Condensed","Noto Sans KR","Noto Sans CJK KR",sans-serif;
+  --f-body:"Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif;
+}
+:root:lang(ja){--f-body:"Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif;--f-display:"Barlow Condensed","Noto Sans JP","Noto Sans CJK JP",sans-serif}
+:root:lang(zh){--f-body:"Noto Sans SC","Noto Sans CJK SC",system-ui,sans-serif;--f-display:"Barlow Condensed","Noto Sans SC","Noto Sans CJK SC",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1124; --surface:#171d38; --surface2:#222a4b; --ink:#e9ecfb; --muted:#9ca5cb; --line:#2c3560;
+  --me:#7590ff; --me-ink:#0a0f24; --rival:#ff6d80; --rival-ink:#24060b; --gold:#ffca52;
+  --arena:#070a17; --arena2:#151c38; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1124; --surface:#171d38; --surface2:#222a4b; --ink:#e9ecfb; --muted:#9ca5cb; --line:#2c3560;
+  --me:#7590ff; --me-ink:#0a0f24; --rival:#ff6d80; --rival-ink:#24060b; --gold:#ffca52;
+  --arena:#070a17; --arena2:#151c38; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+#app{max-width:1080px;margin:0 auto;padding-block:20px 56px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+h1,h2,h3,p{margin:0;text-wrap:balance}
+h1{font-family:var(--f-display);font-size:42px;line-height:1.15;font-weight:700}
+h2{font-family:var(--f-display);font-size:26px;line-height:1.2;font-weight:700}
+h3{font-size:17px;font-weight:700}
+.muted{color:var(--muted)}
+.num{font-family:var(--f-display);font-variant-numeric:tabular-nums}
+.stack{display:flex;flex-direction:column;gap:20px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.center{align-items:center;text-align:center;justify-content:center}
+
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.brand{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;font-family:var(--f-display);font-weight:700;font-size:22px}
+.brand:disabled{opacity:1;cursor:default}
+.mark{width:22px;height:22px;background:linear-gradient(135deg,var(--me) 0 50%,var(--rival) 50% 100%);transform:skewX(-10deg)}
+.chip{background:var(--surface2);padding:4px 12px;border-radius:99px;font-weight:700;font-size:13px}
+
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 18px;font-weight:700}
+.btn:hover:not(:disabled){border-color:var(--me)}
+.btn.primary{background:var(--me);border-color:var(--me);color:var(--me-ink)}
+.btn.ghost{background:transparent}
+.btn.big{padding:13px 30px;font-size:17px}
+.btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.back{align-self:flex-start}
+
+.field{background:var(--surface);border:2px solid var(--line);border-radius:8px;padding:12px 16px;min-width:0;width:100%}
+.field:focus{border-color:var(--me);outline:none}
+textarea.field{resize:vertical;min-height:84px;font-size:13px;word-break:break-all}
+
+/* nickname */
+.hero{min-height:72vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center}
+.hero h1{font-size:64px}
+.hero .mark{width:54px;height:54px}
+.nickform{display:flex;gap:10px;width:min(460px,100%)}
+.nickform .field{font-size:19px;text-align:center;font-weight:700}
+.nickform .btn{white-space:nowrap}
+.err{color:var(--rival);min-height:1.6em;font-weight:700}
+.vsline{display:grid;grid-template-columns:1fr auto 1fr;width:min(460px,100%);font-weight:700;align-items:stretch}
+.vsline span{padding:10px 14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vsline .a{background:var(--me);color:var(--me-ink);text-align:right;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.vsline .b{background:var(--rival);color:var(--rival-ink);text-align:left;clip-path:polygon(12px 0,100% 0,100% 100%,0 100%)}
+.vsline i{font-family:var(--f-display);font-style:italic;font-size:22px;padding:6px 10px}
+
+/* choice tiles */
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.grid.two{grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))}
+.grid.games{grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr))}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:10px;padding:24px;min-width:0;transition:transform .12s,border-color .12s}
+.tile:hover:not(:disabled){border-color:var(--me);transform:translateY(-2px)}
+.tile .sub{color:var(--muted);flex:1}
+.tile.lang{align-items:center;text-align:center;padding:38px 16px}
+.tile.lang b{font-size:28px}
+.tile.mode{min-height:260px;justify-content:flex-end;border:0;color:var(--me-ink);background:var(--me)}
+.tile.mode.rivalside{background:var(--rival);color:var(--rival-ink)}
+.tile.mode b{font-family:var(--f-display);font-size:52px;line-height:1.1}
+.tile.mode .sub{color:inherit;flex:0}
+.tile.mode:hover:not(:disabled){border:0}
+.tile.locked{background:var(--surface2);border-style:dashed}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
+.glyph{width:100%;height:92px;background:var(--arena);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--arena-ink)}
+.glyph svg{width:150px;height:76px}
+.record{display:flex;justify-content:space-between;width:100%;border-top:1px solid var(--line);padding-top:10px;font-size:13px;color:var(--muted)}
+.record b{color:var(--ink);font-size:18px}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:24px;min-width:0}
+
+/* play */
+.playhead{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.hud{min-height:1.8em;font-weight:700;text-align:center;font-size:17px}
+.arena{position:relative;width:100%;height:480px;background:var(--arena);color:var(--arena-ink);border-radius:10px;overflow:hidden;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:16px}
+.arena .btn{background:var(--arena-ink);color:#151c3b;border:0}
+.arena .hint{color:var(--arena-muted)}
+.huge{font-family:var(--f-display);font-size:84px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em;word-break:break-all}
+.mid{font-size:26px;font-weight:700}
+.cell{border:0;border-radius:8px;background:var(--arena2);color:var(--arena-ink);font-family:var(--f-display);font-size:30px;font-weight:700;padding:0}
+.cell.lit{background:var(--lit)} .cell.bad{background:var(--stop)} .cell.good{background:var(--go)}
+.answer{width:min(460px,100%);text-align:center;font-family:var(--f-display);font-size:42px;background:var(--arena2);color:var(--arena-ink);border:2px solid var(--arena-muted);border-radius:8px;padding:6px 12px}
+.timebar{width:min(420px,80%);height:6px;background:var(--arena2)}
+.timebar i{display:block;height:100%;background:var(--lit);transform-origin:left;animation:drain linear forwards}
+@keyframes drain{to{transform:scaleX(0)}}
+
+/* race lanes */
+.lanes{display:flex;flex-direction:column;gap:8px}
+.lane{display:grid;grid-template-columns:minmax(80px,150px) minmax(0,1fr) minmax(100px,190px);gap:12px;align-items:center;font-size:13px}
+.lane .who{font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.track{height:12px;background:var(--surface2);overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--rival)}
+.lane.me .track i{background:var(--me)}
+.lane .state{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{font-size:12px;color:var(--muted)}
+td.win{font-weight:700;color:var(--me)}
+tr.me td:first-child{font-weight:700;color:var(--me)}
+.verdict{font-family:var(--f-display);font-size:48px;font-weight:700;line-height:1.2;text-align:center}
+.verdict.w{color:var(--me)} .verdict.l{color:var(--rival)} .verdict.d{color:var(--gold)}
+.score-xl{font-family:var(--f-display);font-size:88px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.code{font-family:var(--f-display);font-size:48px;letter-spacing:.18em;font-weight:700}
+.tiers{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+
+.gate{display:none;position:fixed;inset:0;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding-block:calc(24px + env(safe-area-inset-top,0px)) calc(24px + env(safe-area-inset-bottom,0px));padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+@media (hover:none) and (pointer:coarse){body:not(.gate-ok) .gate{display:flex} body:not(.gate-ok) #app{display:none}}
+@media (max-width:620px){
+  #app{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .hero h1{font-size:44px}
+  .huge{font-size:56px}
+  .nickform{flex-direction:column}
+}
+@media (prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover:not(:disabled){transform:none}}
+
+</style>
+
+<div id="app">
+  <header class="top" id="top" hidden></header>
+  <main id="view"></main>
+</div>
+<div class="gate" id="gate"></div>
+
+<script>
+"use strict";
+/* [고정] 공통 화면 문구. 게임 안에서만 쓰는 문구는 각 게임 파일의 text에 넣는다. */
+const LANGS = {ko:"한국어", zh:"中文", ja:"日本語", en:"English"};
+const L = {
+ko:{brand:"찰나 아레나",noGames:"아직 등록된 게임이 없어요.",gameErr:"이 게임에서 오류가 났어요.",tagline:"눈 깜빡할 사이에 갈리는 미니게임 대결",nickTitle:"닉네임을 정해 주세요",nickPh:"닉네임 (2~12자)",confirm:"확인",nickErr:"닉네임은 2~12자로 입력해 주세요.",back:"← 뒤로",changeLang:"언어 변경",langTitle:"언어를 선택해 주세요",modeTitle:"{n}님, 어떤 모드로 할까요?",practice:"연습",practiceDesc:"모든 미니게임을 혼자 해 보며 기록을 줄여요",versus:"경쟁",versusDesc:"AI, 친구와 승부를 겨뤄요",practiceTitle:"연습할 게임을 고르세요",best:"내 최고 기록",none:"기록 없음",start:"시작",retry:"다시 하기",toList:"게임 목록",quit:"나가기",newBest:"최고 기록 경신!",
+ai:"AI대전",aiDesc:"난이도를 골라 AI와 1대1로 붙어요",friend:"친선대전",friendDesc:"친구와 같은 문제로 겨뤄요",ranked:"랭크대전",rankedDesc:"점수를 걸고 티어를 올려요",locked:"로그인 후 이용 가능",login:"로그인",loginSoon:"로그인 기능은 아직 연결 전이에요. 계정과 점수를 저장할 서버를 붙이면 열려요.",tiersPlan:"예정된 티어",tiers:"브론즈,실버,골드,플래티넘,다이아",
+difficulty:"난이도",easy:"쉬움",normal:"보통",hard:"어려움",pickGame:"게임",random3:"랜덤 3판",startMatch:"대전 시작",round:"라운드 {i}/{n}",aiName:"AI ({d})",me:"나",rWin:"라운드 승리",rLose:"라운드 패배",rDraw:"라운드 무승부",mWin:"승리!",mLose:"패배",mDraw:"무승부",next:"다음 라운드",result:"최종 결과",rematch:"한 판 더",toVersus:"경쟁 메뉴",game:"게임",
+live:"실시간 방",liveDesc:"같은 방에 들어온 사람끼리 동시에 같은 문제를 풀어요. 2명이면 1대1, 더 모이면 다 같이 겨뤄요.",checking:"연결 확인 중…",liveNo:"지금 화면에서는 실시간 방에 연결할 수 없어요. 아래 도전장 코드를 이용해 주세요.",createRoom:"방 만들기",joinRoom:"참가",roomPh:"방 코드 5자리",badRoom:"방 코드 5자리를 입력해 주세요.",joinFail:"방에 들어가지 못했어요. 잠시 뒤 다시 시도해 주세요.",roomCode:"방 코드",copy:"복사",copied:"복사됨",selected:"선택됨. Ctrl+C로 복사",players:"참가자",host:"방장",waitHost:"방장이 시작하기를 기다리는 중이에요.",need2:"2명 이상 모이면 시작할 수 있어요.",noHost:"이 방에는 방장이 없어요. 방 코드를 확인해 주세요.",busy:"대전이 진행 중이에요. 다음 판부터 참여해요.",busyHost:"이전 대전이 끝나면 다시 시작할 수 있어요.",waitOthers:"다른 참가자를 기다리는 중이에요.",finalRank:"최종 순위",rankCol:"참가자",pts:"점수",toLobby:"방으로 돌아가기",gone:"나감",finished:"완료",ready:"곧 시작해요",roomErr:"방 연결이 끊겼어요.",
+ch:"도전장 코드",chDesc:"먼저 플레이하고 코드를 보내면 친구가 같은 문제로 도전해요. 서로 다른 시간에 해도 돼요.",make:"도전장 만들기",pasteTitle:"받은 도전장",pastePh:"받은 코드를 여기에 붙여넣으세요",accept:"도전 받기",badCode:"코드를 읽을 수 없어요. 전체를 다시 복사해 주세요.",myCode:"내 도전장 코드",sendIt:"이 코드를 친구에게 보내세요.",replyIt:"내 기록도 코드로 돌려보낼 수 있어요.",from:"{n}님의 도전장",beginCh:"도전 시작",
+clickStart:"클릭해서 시작",avg:"평균",submit:"확인",correct:"정답!",wrong:"틀렸어요",answer:"정답",yours:"입력",seeScore:"결과 보기",level:"{n}단계 도전",aiDone:"AI 완료 {s}",aiOut:"AI는 {s}에서 멈춤",aiTrying:"AI 도전 중",aiWait:"대기 중",
+pcTitle:"PC 전용 사이트예요",pcDesc:"마우스와 키보드가 있는 컴퓨터에서 접속해 주세요.",pcAnyway:"그래도 둘러보기",},
+zh:{brand:"刹那竞技场",noGames:"还没有任何游戏。",gameErr:"这个游戏出错了。",tagline:"一眨眼就分出胜负的小游戏对决",nickTitle:"请设置昵称",nickPh:"昵称（2~12个字）",confirm:"确定",nickErr:"昵称请输入2~12个字。",back:"← 返回",changeLang:"切换语言",langTitle:"请选择语言",modeTitle:"{n}，想玩哪种模式？",practice:"练习",practiceDesc:"独自挑战所有小游戏，刷新纪录",versus:"竞技",versusDesc:"和AI或朋友一决高下",practiceTitle:"选择要练习的游戏",best:"我的最佳纪录",none:"暂无纪录",start:"开始",retry:"再来一次",toList:"游戏列表",quit:"退出",newBest:"刷新最佳纪录！",
+ai:"AI对战",aiDesc:"选择难度，与AI一对一",friend:"友谊赛",friendDesc:"和朋友挑战同一套题目",ranked:"排位赛",rankedDesc:"赢取积分，提升段位",locked:"登录后可用",login:"登录",loginSoon:"登录功能尚未接通。接入保存账号和积分的服务器后即可开放。",tiersPlan:"计划中的段位",tiers:"青铜,白银,黄金,铂金,钻石",
+difficulty:"难度",easy:"简单",normal:"普通",hard:"困难",pickGame:"游戏",random3:"随机三局",startMatch:"开始对战",round:"第 {i}/{n} 回合",aiName:"AI（{d}）",me:"我",rWin:"本回合胜利",rLose:"本回合失利",rDraw:"本回合平局",mWin:"胜利！",mLose:"失败",mDraw:"平局",next:"下一回合",result:"最终结果",rematch:"再来一局",toVersus:"竞技菜单",game:"游戏",
+live:"实时房间",liveDesc:"进入同一房间的人同时挑战同一套题目。两人是一对一，人更多就一起比。",checking:"正在检查连接…",liveNo:"当前页面无法连接实时房间。请使用下面的挑战码。",createRoom:"创建房间",joinRoom:"加入",roomPh:"5位房间码",badRoom:"请输入5位房间码。",joinFail:"未能进入房间，请稍后再试。",roomCode:"房间码",copy:"复制",copied:"已复制",selected:"已选中，按 Ctrl+C 复制",players:"参与者",host:"房主",waitHost:"等待房主开始。",need2:"至少两人才能开始。",noHost:"这个房间没有房主，请确认房间码。",busy:"对战进行中，下一局开始参加。",busyHost:"上一场结束后才能再次开始。",waitOthers:"正在等待其他参与者。",finalRank:"最终排名",rankCol:"参与者",pts:"得分",toLobby:"返回房间",gone:"已离开",finished:"完成",ready:"即将开始",roomErr:"房间连接已断开。",
+ch:"挑战码",chDesc:"先玩一局并发送挑战码，朋友就能挑战同一套题目。不必同时在线。",make:"创建挑战",pasteTitle:"收到的挑战",pastePh:"在此粘贴收到的挑战码",accept:"接受挑战",badCode:"无法读取挑战码，请完整复制后重试。",myCode:"我的挑战码",sendIt:"把这个挑战码发给朋友。",replyIt:"也可以把你的成绩用挑战码发回去。",from:"{n} 的挑战",beginCh:"开始挑战",
+clickStart:"点击开始",avg:"平均",submit:"确定",correct:"正确！",wrong:"错了",answer:"正确答案",yours:"你的输入",seeScore:"查看结果",level:"挑战第 {n} 级",aiDone:"AI已完成 {s}",aiOut:"AI停在 {s}",aiTrying:"AI挑战中",aiWait:"等待中",
+pcTitle:"本网站仅支持电脑",pcDesc:"请用带鼠标和键盘的电脑访问。",pcAnyway:"仍要浏览",},
+ja:{brand:"刹那アリーナ",noGames:"まだゲームがありません。",gameErr:"このゲームでエラーが起きました。",tagline:"一瞬で勝負が決まるミニゲーム対戦",nickTitle:"ニックネームを決めてください",nickPh:"ニックネーム（2〜12文字）",confirm:"決定",nickErr:"ニックネームは2〜12文字で入力してください。",back:"← 戻る",changeLang:"言語を変更",langTitle:"言語を選んでください",modeTitle:"{n}さん、どのモードで遊びますか？",practice:"練習",practiceDesc:"すべてのミニゲームで自己ベストを目指す",versus:"対戦",versusDesc:"AIや友だちと勝負する",practiceTitle:"練習するゲームを選んでください",best:"自己ベスト",none:"記録なし",start:"スタート",retry:"もう一度",toList:"ゲーム一覧",quit:"やめる",newBest:"自己ベスト更新！",
+ai:"AI対戦",aiDesc:"難易度を選んでAIと1対1",friend:"フレンド対戦",friendDesc:"友だちと同じ問題で勝負",ranked:"ランク対戦",rankedDesc:"ポイントをかけてランクを上げる",locked:"ログイン後に利用可能",login:"ログイン",loginSoon:"ログイン機能はまだ接続されていません。アカウントと得点を保存するサーバーをつなぐと利用できます。",tiersPlan:"予定しているランク",tiers:"ブロンズ,シルバー,ゴールド,プラチナ,ダイヤ",
+difficulty:"難易度",easy:"かんたん",normal:"ふつう",hard:"むずかしい",pickGame:"ゲーム",random3:"ランダム3本勝負",startMatch:"対戦開始",round:"ラウンド {i}/{n}",aiName:"AI（{d}）",me:"自分",rWin:"ラウンド勝利",rLose:"ラウンド敗北",rDraw:"ラウンド引き分け",mWin:"勝利！",mLose:"敗北",mDraw:"引き分け",next:"次のラウンド",result:"最終結果",rematch:"もう一戦",toVersus:"対戦メニュー",game:"ゲーム",
+live:"リアルタイムルーム",liveDesc:"同じルームの全員が同時に同じ問題に挑戦します。2人なら1対1、それ以上ならみんなで勝負。",checking:"接続を確認中…",liveNo:"この画面ではリアルタイムルームに接続できません。下の挑戦コードを使ってください。",createRoom:"ルーム作成",joinRoom:"参加",roomPh:"5桁のルームコード",badRoom:"5桁のルームコードを入力してください。",joinFail:"ルームに入れませんでした。少し待ってからもう一度試してください。",roomCode:"ルームコード",copy:"コピー",copied:"コピーしました",selected:"選択しました。Ctrl+Cでコピー",players:"参加者",host:"ホスト",waitHost:"ホストの開始を待っています。",need2:"2人以上で開始できます。",noHost:"このルームにはホストがいません。コードを確認してください。",busy:"対戦中です。次の試合から参加できます。",busyHost:"前の対戦が終わると再開できます。",waitOthers:"ほかの参加者を待っています。",finalRank:"最終順位",rankCol:"参加者",pts:"得点",toLobby:"ルームに戻る",gone:"退出",finished:"完了",ready:"まもなく開始",roomErr:"ルームの接続が切れました。",
+ch:"挑戦コード",chDesc:"先にプレイしてコードを送ると、友だちが同じ問題に挑戦できます。同じ時間でなくても大丈夫。",make:"挑戦状を作る",pasteTitle:"受け取った挑戦状",pastePh:"受け取ったコードを貼り付けてください",accept:"挑戦を受ける",badCode:"コードを読み取れません。全体をもう一度コピーしてください。",myCode:"自分の挑戦コード",sendIt:"このコードを友だちに送ってください。",replyIt:"自分の記録もコードで送り返せます。",from:"{n}さんの挑戦状",beginCh:"挑戦開始",
+clickStart:"クリックして開始",avg:"平均",submit:"決定",correct:"正解！",wrong:"不正解",answer:"正解",yours:"入力",seeScore:"結果を見る",level:"レベル{n}に挑戦",aiDone:"AI完了 {s}",aiOut:"AIは{s}で終了",aiTrying:"AI挑戦中",aiWait:"待機中",
+pcTitle:"PC専用サイトです",pcDesc:"マウスとキーボードのあるパソコンからアクセスしてください。",pcAnyway:"このまま見る",},
+en:{brand:"Chalna Arena",noGames:"No games added yet.",gameErr:"This game hit an error.",tagline:"Minigame duels decided in the blink of an eye",nickTitle:"Choose a nickname",nickPh:"Nickname (2–12 characters)",confirm:"Confirm",nickErr:"Use 2 to 12 characters.",back:"← Back",changeLang:"Language",langTitle:"Choose your language",modeTitle:"{n}, pick a mode",practice:"Practice",practiceDesc:"Play every minigame solo and beat your records",versus:"Compete",versusDesc:"Go up against the AI or your friends",practiceTitle:"Pick a game to practice",best:"Personal best",none:"No record",start:"Start",retry:"Play again",toList:"All games",quit:"Quit",newBest:"New personal best!",
+ai:"AI Match",aiDesc:"Pick a difficulty and duel the AI",friend:"Friendly Match",friendDesc:"Take on the same challenge as your friends",ranked:"Ranked Match",rankedDesc:"Play for points and climb the tiers",locked:"Log in to play",login:"Log in",loginSoon:"Login isn't connected yet. Ranked opens once a server for accounts and ratings is added.",tiersPlan:"Planned tiers",tiers:"Bronze,Silver,Gold,Platinum,Diamond",
+difficulty:"Difficulty",easy:"Easy",normal:"Normal",hard:"Hard",pickGame:"Game",random3:"Random best of 3",startMatch:"Start match",round:"Round {i}/{n}",aiName:"AI ({d})",me:"You",rWin:"Round won",rLose:"Round lost",rDraw:"Round tied",mWin:"Victory!",mLose:"Defeat",mDraw:"Draw",next:"Next round",result:"Final result",rematch:"Rematch",toVersus:"Compete menu",game:"Game",
+live:"Live room",liveDesc:"Everyone in the room plays the same challenge at the same time. Two players duel, more play free-for-all.",checking:"Checking connection…",liveNo:"Live rooms can't connect in this view. Use a challenge code below.",createRoom:"Create room",joinRoom:"Join",roomPh:"5-character code",badRoom:"Enter the 5-character room code.",joinFail:"Couldn't join the room. Try again shortly.",roomCode:"Room code",copy:"Copy",copied:"Copied",selected:"Selected. Press Ctrl+C",players:"Players",host:"Host",waitHost:"Waiting for the host to start.",need2:"At least 2 players are needed.",noHost:"This room has no host. Check the code.",busy:"A match is running. You'll join the next one.",busyHost:"You can start again once the last match ends.",waitOthers:"Waiting for the other players.",finalRank:"Final standings",rankCol:"Player",pts:"Points",toLobby:"Back to room",gone:"Left",finished:"Done",ready:"Starting soon",roomErr:"The room connection was lost.",
+ch:"Challenge code",chDesc:"Play first and send the code. Your friend takes the same challenge whenever they like.",make:"Create challenge",pasteTitle:"Received a challenge?",pastePh:"Paste the code here",accept:"Accept",badCode:"That code can't be read. Copy the whole thing and try again.",myCode:"Your challenge code",sendIt:"Send this code to a friend.",replyIt:"You can send your result back as a code.",from:"Challenge from {n}",beginCh:"Begin",
+clickStart:"Click to start",avg:"Average",submit:"Submit",correct:"Correct!",wrong:"Wrong",answer:"Answer",yours:"You typed",seeScore:"See result",level:"Attempting level {n}",aiDone:"AI finished {s}",aiOut:"AI stopped at {s}",aiTrying:"AI is playing",aiWait:"Waiting",
+pcTitle:"This site is built for PC",pcDesc:"Please visit on a computer with a mouse and keyboard.",pcAnyway:"Look around anyway",}
+};
+
+
+</script>
+<script>
+"use strict";
+/* [고정] 공통 도구와 게임 연결부 */
+/* ---------- 저장 (이 브라우저에만) ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("chalna."+k); return v == null ? d : JSON.parse(v) }catch(e){ return d } },
+  set(k, v){ try{ localStorage.setItem("chalna."+k, JSON.stringify(v)) }catch(e){} }
+};
+const guessLang = () => { const n = (navigator.language || "ko").slice(0,2); return L[n] ? n : "ko" };
+const savedLang = store.get("lang", null);
+const state = { nick: String(store.get("nick", "") || "").slice(0,12), lang: L[savedLang] ? savedLang : guessLang(), best: store.get("best", {}) || {} };
+const t = (k, v={}) => String(L[state.lang][k]).replace(/\{(\w+)\}/g, (_, x) => v[x]);
+
+/* ---------- 도구 ---------- */
+function h(tag, props, ...kids){
+  const el = document.createElement(tag);
+  for (const [k,v] of Object.entries(props || {})){
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : String(c));
+  return el;
+}
+const btn = (label, onclick, cls="", props={}) => h("button", {type:"button", class:"btn "+cls, onclick, ...props}, label);
+function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296 } }
+const newSeed = () => (Math.random() * 4294967296) >>> 0;
+const roundSeed = (s, i) => (s + i * 7919) >>> 0;
+function shuffle(arr, r){ for (let i = arr.length-1; i > 0; i--){ const j = Math.floor(r()*(i+1)); [arr[i],arr[j]] = [arr[j],arr[i]] } return arr }
+function makeCtx(){
+  const offs = []; let dead = false;
+  const ctx = {
+    get dead(){ return dead },
+    later(fn, ms){ const id = setTimeout(() => { if (!dead) fn() }, ms); offs.push(() => clearTimeout(id)); return id },
+    every(fn, ms){ const id = setInterval(() => { if (!dead) fn() }, ms); offs.push(() => clearInterval(id)); return id },
+    frame(fn){ requestAnimationFrame(() => { if (!dead) fn() }) },
+    onDispose(fn){ offs.push(fn) },
+    dispose(){ if (dead) return; dead = true; offs.forEach(f => f()) }
+  };
+  return ctx;
+}
+async function copyText(text, button, field){
+  try{ await navigator.clipboard.writeText(text); button.textContent = t("copied") }
+  catch(e){ if (field){ field.focus(); field.select() } else { const r = document.createRange(); r.selectNodeContents(button.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r) } button.textContent = t("selected") }
+}
+
+/* ---------- 게임 등록 ---------- */
+const GAMES = {};
+let IDS = [];
+const validScore = s => typeof s === "number" && Number.isFinite(s) && s >= 0 && s < 1e9;
+const press = (el, fn) => el.addEventListener("pointerdown", e => { if (e.button === 0){ e.preventDefault(); fn(e) } });
+function checkGame(d){
+  if (!d) return ["정의 없음"];
+  const bad = [];
+  if (!/^[a-z][a-z0-9_]{0,23}$/.test(d.id || "")) bad.push("id");
+  if (d.better !== "low" && d.better !== "high") bad.push("better");
+  for (const l of Object.keys(LANGS)){ const x = d.text && d.text[l]; if (!x || !x.name || !x.desc || typeof x.unit !== "string") bad.push("text." + l) }
+  for (const k of ["easy","normal","hard"]){ const a = d.ai && d.ai[k]; if (!Array.isArray(a) || a.length !== 2 || !a.every(Number.isFinite)) bad.push("ai." + k) }
+  if (typeof d.play !== "function") bad.push("play");
+  return bad;
+}
+const Arena = {
+  problems: [],
+  report(msg){ Arena.problems.push(msg); console.error(msg) },
+  addGame(def){
+    const bad = checkGame(def);
+    if (def && GAMES[def.id]) bad.push("같은 id가 이미 있음");
+    if (bad.length) return Arena.report(`[게임 등록 실패] ${def && def.id}: ${bad.join(", ")}`);
+    GAMES[def.id] = def;
+    if (def.css) document.body.append(h("style", {"data-game":def.id}, def.css));
+  },
+  /* games/index.js의 목록대로 게임 파일을 불러온 뒤 사이트를 연다 */
+  load(ids){
+    let waiting = 1;
+    const ready = () => {
+      if (--waiting) return;
+      ids.filter(id => !GAMES[id]).forEach(id => Arena.report(`[게임 없음] games/${id}.js를 불러오지 못했거나 id가 파일 이름과 달라요`));
+      IDS = [...new Set(ids)].filter(id => GAMES[id]);
+      boot();
+    };
+    ids.filter(id => !GAMES[id]).forEach(id => {
+      waiting++;
+      const s = document.createElement("script"); s.src = `games/${id}.js`; s.async = false; s.onload = ready; s.onerror = ready; document.body.append(s);
+    });
+    ready();
+  }
+};
+const gname = id => GAMES[id].text[state.lang].name;
+const gdesc = id => GAMES[id].text[state.lang].desc;
+const places = id => GAMES[id].decimals || 0;
+const fmt = (id, s) => s == null ? "–" : s.toFixed(places(id)) + GAMES[id].text[state.lang].unit;
+/* 1: a가 이김, -1: b가 이김, 0: 비김. 기록이 없으면 진 것으로 처리 */
+function compare(id, a, b){
+  if (a == null || b == null) return a == null ? (b == null ? 0 : -1) : 1;
+  if (a === b) return 0;
+  return (GAMES[id].better === "low" ? a < b : a > b) ? 1 : -1;
+}
+function aiScore(id, diff){
+  const [m, sd] = GAMES[id].ai[diff];
+  const z = Math.sqrt(-2*Math.log(1-Math.random())) * Math.cos(2*Math.PI*Math.random());
+  return Number(Math.max(0, m + Math.max(-2, Math.min(2, z))*sd).toFixed(places(id)));
+}
+function glyph(id){
+  const d = h("div",{class:"glyph","aria-hidden":"true"});
+  if (GAMES[id].icon) d.innerHTML = `<svg viewBox="0 0 150 76">${GAMES[id].icon}</svg>`;
+  else d.append(h("span",{class:"mid"}, [...gname(id)][0]));
+  return d;
+}
+
+/* ---------- 게임에게 넘겨주는 도구 상자 (README의 "게임 도구" 표 참고) ---------- */
+function runGame(id, {stage, hud, ctx, seed, report, finish}){
+  const def = GAMES[id]; let ended = false, frac = 0;
+  const say = (k, v={}) => String(def.text[state.lang][k] ?? L[state.lang][k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x]);
+  const fail = e => { console.error(e); ended = true; stage.replaceChildren(h("div",{class:"mid"}, t("gameErr"))) };
+  const safe = fn => (...a) => { try{ return fn(...a) }catch(e){ fail(e) } };
+  const g = {
+    id, seed, stage, hud, lang:state.lang,
+    get alive(){ return !ctx.dead && !ended },
+    t: say,
+    el: h,
+    button: (label, fn, cls="big") => btn(label, safe(fn), cls),
+    press: (el, fn) => press(el, safe(fn)),
+    show: (...nodes) => stage.replaceChildren(...nodes.flat(Infinity).filter(x => x != null && x !== false)),
+    status: text => { hud.textContent = text },
+    random: rng(seed),
+    randomFor: n => rng(seed ^ Math.imul(n, 2654435761)),
+    shuffle: (arr, r) => shuffle(arr, r || g.random),
+    later: (fn, ms) => ctx.later(safe(fn), ms),
+    every: (fn, ms) => ctx.every(safe(fn), ms),
+    frame: fn => ctx.frame(safe(fn)),
+    on(target, type, fn){ const f = safe(fn); target.addEventListener(type, f); ctx.onDispose(() => target.removeEventListener(type, f)) },
+    cleanup: fn => ctx.onDispose(fn),
+    clockStarted(){ report({started:true, frac}) },
+    progress(f){ frac = f; report({frac:f}) },
+    level(n, f=0){ frac = f; report({level:n, frac:f}) },
+    intro(onStart){
+      const b = g.button(say("clickStart"), onStart);
+      g.show(h("div",{class:"mid"}, say("name")), h("div",{class:"hint"}, say("desc")), b);
+      b.focus({preventScroll:true});
+    },
+    finish(score){
+      if (ctx.dead || ended) return;
+      if (!validScore(score)) return fail(new Error(`${id}: 점수는 0 이상의 숫자여야 해요 (받은 값 ${score})`));
+      ended = true; finish(Number(score.toFixed(places(id))));
+    }
+  };
+  safe(def.play.bind(def))(g);
+}
+
+
+</script>
+<script>
+"use strict";
+/* [고정] 화면과 대전 방식 */
+/* ---------- 화면 전환 ---------- */
+const view = document.getElementById("view"), top_ = document.getElementById("top");
+let screenCtx = makeCtx(), current = ["nick", {}];
+function go(name, params={}){
+  if (current[0] === "room" && name !== "room") leaveRoom();
+  screenCtx.dispose(); screenCtx = makeCtx(); current = [name, params];
+  document.documentElement.lang = state.lang;
+  document.title = t("brand");
+  drawTop(name); drawGate();
+  view.replaceChildren();
+  SCREENS[name](params);
+  window.scrollTo(0,0);
+}
+function drawTop(name){
+  top_.hidden = name === "nick";
+  const inGame = name === "play" || name === "room";
+  top_.replaceChildren(
+    h("button",{type:"button",class:"brand",disabled:inGame,onclick:() => go("mode")}, h("span",{class:"mark"}), t("brand")),
+    h("div",{class:"row"}, h("span",{class:"chip"}, state.nick), (inGame || name === "lang") ? null : btn(t("changeLang") + " · " + LANGS[state.lang], () => go("lang"), "ghost"))
+  );
+}
+function drawGate(){
+  document.getElementById("gate").replaceChildren(h("span",{class:"mark"}), h("h2",{}, t("pcTitle")), h("p",{class:"muted"}, t("pcDesc")), btn(t("pcAnyway"), () => document.body.classList.add("gate-ok")));
+}
+const page = (...kids) => view.append(h("div",{class:"stack"}, kids));
+const back = to => btn(t("back"), () => go(to), "ghost back");
+
+/* 한 라운드 플레이 */
+function playRound({id, seed, label, quitTo, side, onReport, onDone}){
+  const hud = h("div",{class:"hud","aria-live":"polite"}), stage = h("div",{class:"arena"});
+  page(h("div",{class:"playhead"}, h("div",{}, label ? h("div",{class:"muted"}, label) : null, h("h2",{}, gname(id))), btn(t("quit"), () => go(quitTo), "ghost")), side || null, hud, stage);
+  runGame(id, {stage, hud, ctx:screenCtx, seed, report: r => onReport && onReport(r), finish:onDone});
+}
+function lane(name, mine){
+  const bar = h("i"), st = h("span",{class:"state"});
+  const el = h("div",{class:"lane" + (mine ? " me" : "")}, h("span",{class:"who"}, name), h("div",{class:"track"}, bar), st);
+  return {el, set(f, text){ bar.style.width = Math.round(Math.max(0, Math.min(1, f || 0))*100) + "%"; st.textContent = text || "" }};
+}
+function scoreTable(games, players){
+  const head = h("tr",{}, h("th",{}, t("rankCol")), games.map(g => h("th",{}, gname(g))), h("th",{}, t("pts")));
+  const rows = players.map(p => h("tr",{class:p.me ? "me" : ""}, h("td",{}, p.name),
+    games.map((g,i) => h("td",{class: p.scores[i] != null && players.every(o => o === p || compare(g, p.scores[i], o.scores[i]) > 0) ? "win" : ""}, fmt(g, p.scores[i]))),
+    h("td",{class:"num"}, p.pts)));
+  return h("div",{class:"panel tablewrap"}, h("table",{}, h("thead",{}, head), h("tbody",{}, rows)));
+}
+/* 라운드마다 이긴 상대 수만큼 점수, 비기면 0.5 */
+function rank(games, players){
+  players.forEach(p => p.pts = games.reduce((sum,g,i) => sum + players.reduce((s,o) => {
+    if (o === p || (p.scores[i] == null && o.scores[i] == null)) return s;
+    const c = compare(g, p.scores[i], o.scores[i]); return s + (c > 0 ? 1 : c === 0 ? .5 : 0) }, 0), 0));
+  return [...players].sort((a,b) => b.pts - a.pts);
+}
+function verdict(c, win="mWin", lose="mLose", draw="mDraw"){ return h("div",{class:"verdict " + (c > 0 ? "w" : c < 0 ? "l" : "d")}, t(c > 0 ? win : c < 0 ? lose : draw)) }
+const defaultChoice = () => IDS.length >= 3 ? "random" : IDS[0];
+function gameSelect(chosen, onPick){
+  if (!IDS.length) return h("p",{class:"muted"}, t("noGames"));
+  const wrap = h("div",{class:"row",role:"group","aria-label":t("pickGame")});
+  [...(IDS.length >= 3 ? ["random"] : []), ...IDS].forEach(id => wrap.append(btn(id === "random" ? t("random3") : gname(id), e => { onPick(id); [...wrap.children].forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget))) }, "", {"aria-pressed": String(id === chosen)})));
+  return wrap;
+}
+const pickGames = c => c === "random" ? shuffle([...IDS], Math.random).slice(0,3) : [c];
+
+/* ---------- 화면들 ---------- */
+const SCREENS = {
+  nick(){
+    const mine = h("span",{class:"a"}, state.nick || t("me"));
+    const err = h("div",{class:"err",role:"alert"});
+    const input = h("input",{class:"field",id:"nick",maxlength:"12",autocomplete:"off",placeholder:t("nickPh"),"aria-label":t("nickTitle"),value:state.nick,
+      oninput:() => { mine.textContent = input.value.trim() || t("me"); err.textContent = "" }});
+    view.append(h("div",{class:"hero"},
+      h("span",{class:"mark"}), h("div",{}, h("h1",{}, t("brand")), h("p",{class:"muted"}, t("tagline"))),
+      h("h2",{}, t("nickTitle")),
+      h("form",{class:"nickform",onsubmit:e => { e.preventDefault(); const v = input.value.trim(); if ([...v].length < 2){ err.textContent = t("nickErr"); return input.focus() } state.nick = v; store.set("nick", v); go("lang") }},
+        input, h("button",{type:"submit",class:"btn primary big"}, t("confirm"))),
+      err,
+      h("div",{class:"vsline","aria-hidden":"true"}, mine, h("i",{}, "VS"), h("span",{class:"b"}, "???"))
+    ));
+    input.focus({preventScroll:true});
+  },
+  lang(){
+    const sample = {ko:"시작", zh:"开始", ja:"スタート", en:"Start"};
+    view.append(h("div",{class:"hero"}, h("h1",{}, t("langTitle")),
+      h("div",{class:"grid",style:"width:100%"}, Object.entries(LANGS).map(([k,v]) => h("button",{type:"button",class:"tile lang",lang:k,"aria-pressed":String(k === state.lang),onclick:() => { state.lang = k; store.set("lang", k); go("mode") }}, h("b",{}, v), h("span",{class:"muted"}, sample[k])))),
+      btn(t("back"), () => go("nick"), "ghost")));
+  },
+  mode(){
+    page(h("h1",{class:"center"}, t("modeTitle",{n:state.nick})),
+      h("div",{class:"grid two"},
+        h("button",{type:"button",class:"tile mode",id:"m-practice",onclick:() => go("practice")}, h("b",{}, t("practice")), h("span",{class:"sub"}, t("practiceDesc"))),
+        h("button",{type:"button",class:"tile mode rivalside",id:"m-versus",onclick:() => go("versus")}, h("b",{}, t("versus")), h("span",{class:"sub"}, t("versusDesc")))));
+  },
+  practice(){
+    page(back("mode"), h("h1",{}, t("practiceTitle")),
+      !IDS.length ? h("div",{class:"panel muted"}, t("noGames")) : h("div",{class:"grid games"}, IDS.map(id => h("button",{type:"button",class:"tile",id:"p-"+id,onclick:() => go("play",{id})},
+        glyph(id), h("h3",{}, gname(id)), h("span",{class:"sub"}, gdesc(id)),
+        h("span",{class:"record"}, t("best"), h("b",{class:"num"}, state.best[id] == null ? t("none") : fmt(id, state.best[id])))))));
+  },
+  play({id}){
+    playRound({id, seed:newSeed(), label:t("practice"), quitTo:"practice", onDone:score => {
+      const old = state.best[id], better = old == null || compare(id, score, old) > 0;
+      if (better){ state.best[id] = score; store.set("best", state.best) }
+      view.replaceChildren();
+      const again = btn(t("retry"), () => go("play",{id}), "primary big");
+      page(h("div",{class:"panel stack center"}, h("h2",{}, gname(id)), h("div",{class:"score-xl",id:"score"}, fmt(id, score)),
+        better && old != null ? h("div",{class:"mid"}, t("newBest")) : h("div",{class:"muted"}, t("best") + " " + fmt(id, state.best[id])),
+        h("div",{class:"row center"}, again, btn(t("toList"), () => go("practice"), "big"))));
+      again.focus({preventScroll:true});
+    }});
+  },
+  versus(){
+    const tile = (id, title, desc, locked) => h("button",{type:"button",class:"tile" + (locked ? " locked" : ""),id:"v-"+id,onclick:() => go(id)},
+      h("h2",{}, title), h("span",{class:"sub"}, desc), locked ? h("span",{class:"badge"}, "🔒 " + t("locked")) : h("span",{class:"badge"}, t("start") + " →"));
+    page(back("mode"), h("h1",{}, t("versus")), h("div",{class:"grid"}, tile("ai", t("ai"), t("aiDesc")), tile("friend", t("friend"), t("friendDesc")), tile("ranked", t("ranked"), t("rankedDesc"), true)));
+  },
+  ranked(){
+    const note = h("p",{role:"status",class:"muted"});
+    page(back("versus"), h("div",{class:"panel stack center"}, h("h1",{}, t("ranked")), h("p",{}, "🔒 " + t("locked")),
+      btn(t("login"), () => note.textContent = t("loginSoon"), "primary big", {id:"login"}), note,
+      h("div",{class:"muted"}, t("tiersPlan")), h("div",{class:"tiers"}, t("tiers").split(",").map(x => h("span",{class:"badge"}, x)))));
+  },
+  ai(){
+    let diff = store.get("diff","normal"), choice = defaultChoice(); if (!["easy","normal","hard"].includes(diff)) diff = "normal";
+    const dwrap = h("div",{class:"row",role:"group","aria-label":t("difficulty")});
+    ["easy","normal","hard"].forEach(d => dwrap.append(btn(t(d), e => { diff = d; store.set("diff", d); [...dwrap.children].forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget))) }, "", {"aria-pressed":String(d === diff)})));
+    page(back("versus"), h("h1",{}, t("ai")), h("div",{class:"panel stack"}, h("h3",{}, t("difficulty")), dwrap, h("h3",{}, t("pickGame")), gameSelect(choice, v => choice = v),
+      btn(t("startMatch"), () => { const games = pickGames(choice); go("aiRound",{diff, choice, games, seed:newSeed(), mine:[], theirs:[]}) }, "primary big back", {id:"ai-start", disabled:!IDS.length})));
+  },
+  aiRound(m){
+    const i = m.mine.length, id = m.games[i], ai = aiScore(id, m.diff), aiName = t("aiName",{d:t(m.diff)});
+    const mineL = lane(state.nick, true), aiL = lane(aiName, false), ctx = screenCtx;
+    mineL.set(0, ""); aiL.set(0, t("aiWait"));
+    const how = GAMES[id].ai; let running = false, first = null;
+    function onReport(r){
+      mineL.set(r.frac, "");
+      if (how.duration){            /* 시간 재는 게임: AI 막대가 실시간으로 달린다 */
+        if (!r.started || running) return;
+        running = true; const total = Math.max(1, how.duration(ai)), t0 = performance.now();
+        const tick = () => { const f = Math.min(1,(performance.now()-t0)/total); aiL.set(f, f >= 1 ? t("aiDone",{s:fmt(id,ai)}) : how.steps ? Math.floor(f*how.steps) + " / " + how.steps : Math.floor(f*100) + "%") };
+        tick(); ctx.every(tick, 80);
+      } else if (r.level != null){  /* 단계 올리는 게임: AI가 자기 기록까지 따라온다 */
+        if (first == null) first = r.level;
+        aiL.set((Math.min(r.level, ai) - first)/10, r.level > ai ? t("aiOut",{s:fmt(id,ai)}) : t("aiTrying"));
+      } else if (r.frac > 0){       /* 그 밖: 내 진행에 맞춰 함께 간다 */
+        aiL.set(r.frac, r.frac >= 1 ? t("aiDone",{s:fmt(id,ai)}) : how.tick ? how.tick(ai) : t("aiTrying"));
+      }
+    }
+    playRound({id, seed:roundSeed(m.seed,i), label:t("ai") + (m.games.length > 1 ? " · " + t("round",{i:i+1,n:m.games.length}) : ""), quitTo:"versus",
+      side:h("div",{class:"lanes"}, mineL.el, aiL.el), onReport,
+      onDone:score => go("aiResult", {...m, mine:[...m.mine, score], theirs:[...m.theirs, ai]})});
+  },
+  aiResult(m){
+    const i = m.mine.length - 1, id = m.games[i];
+    const res = m.mine.map((s,k) => compare(m.games[k], s, m.theirs[k]));
+    const w = res.filter(x => x > 0).length, l = res.filter(x => x < 0).length;
+    const over = m.mine.length === m.games.length || w === 2 || l === 2;
+    const played = m.games.slice(0, m.mine.length), aiName = t("aiName",{d:t(m.diff)});
+    const players = [{name:state.nick, scores:m.mine, me:true}, {name:aiName, scores:m.theirs}]; rank(played, players);
+    const main = over ? btn(t("rematch"), () => { go("aiRound",{diff:m.diff, choice:m.choice, games:pickGames(m.choice), seed:newSeed(), mine:[], theirs:[]}) }, "primary big")
+                      : btn(t("next"), () => go("aiRound", m), "primary big", {id:"next"});
+    page(over ? h("div",{class:"center muted"}, t("result")) : h("div",{class:"center muted"}, t("round",{i:i+1,n:m.games.length}) + " · " + gname(id)),
+      over ? verdict(w - l) : verdict(res[i], "rWin", "rLose", "rDraw"),
+      h("div",{class:"score-xl center"}, `${w} : ${l}`),
+      scoreTable(played, players),
+      h("div",{class:"row center"}, main, btn(t("toVersus"), () => go("versus"), "big")));
+    main.focus({preventScroll:true});
+  },
+  friend(){
+    let choice = defaultChoice();
+    const status = h("p",{class:"muted",role:"status"}, t("checking"));
+    const codeIn = h("input",{class:"field",id:"roomcode",maxlength:"5",autocomplete:"off",placeholder:t("roomPh"),"aria-label":t("roomPh"),style:"width:200px;text-transform:uppercase"});
+    const create = btn(t("createRoom"), () => enter(newRoomCode(), true), "primary", {disabled:true,id:"create"});
+    const join = h("button",{type:"submit",class:"btn",disabled:true,id:"join"}, t("joinRoom"));
+    const ctx = screenCtx;
+    let busy = false;
+    async function enter(code, host){
+      if (busy) return; busy = true; create.disabled = join.disabled = true; status.textContent = t("checking");
+      try{ await enterRoom(code, host, ctx) }
+      catch(e){ if (!ctx.dead){ status.textContent = t("joinFail"); create.disabled = join.disabled = false } }
+      busy = false;
+    }
+    const paste = h("textarea",{class:"field",id:"paste",placeholder:t("pastePh"),"aria-label":t("pasteTitle")});
+    const perr = h("div",{class:"err",role:"alert"});
+    page(back("versus"), h("h1",{}, t("friend")),
+      h("section",{class:"panel stack"}, h("h2",{}, t("live")), h("p",{class:"muted"}, t("liveDesc")),
+        h("div",{class:"row"}, create, h("form",{class:"row",onsubmit:e => { e.preventDefault(); const c = codeIn.value.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(c)) return status.textContent = t("badRoom"); enter(c, false) }}, codeIn, join)), status),
+      h("section",{class:"panel stack"}, h("h2",{}, t("ch")), h("p",{class:"muted"}, t("chDesc")),
+        gameSelect(choice, v => choice = v),
+        btn(t("make"), () => go("chRound",{games:pickGames(choice), seed:newSeed(), mine:[], from:null}), "primary back", {id:"make", disabled:!IDS.length}),
+        h("h3",{}, t("pasteTitle")), paste, perr,
+        btn(t("accept"), () => { const c = decodeChallenge(paste.value); if (!c) return perr.textContent = t("badCode"); go("chIntro", c) }, "back", {id:"accept"})));
+    getRoom().then(room => { if (ctx.dead) return; if (room){ create.disabled = join.disabled = false; status.textContent = "" } else status.textContent = t("liveNo") });
+  },
+  chIntro(c){
+    page(back("friend"), h("div",{class:"panel stack center"}, h("h1",{}, t("from",{n:c.from.name})), h("div",{class:"tiers"}, c.games.map(g => h("span",{class:"badge"}, gname(g)))),
+      btn(t("beginCh"), () => go("chRound",{...c, mine:[]}), "primary big", {id:"begin"})));
+  },
+  chRound(c){
+    const i = c.mine.length, id = c.games[i];
+    playRound({id, seed:roundSeed(c.seed,i), label:t("ch") + (c.games.length > 1 ? " · " + t("round",{i:i+1,n:c.games.length}) : ""), quitTo:"friend",
+      onDone:score => { const mine = [...c.mine, score]; go(mine.length < c.games.length ? "chBetween" : "chResult", {...c, mine}) }});
+  },
+  chBetween(c){
+    const i = c.mine.length - 1, next = btn(t("next"), () => go("chRound", c), "primary big", {id:"next"});
+    page(h("div",{class:"panel stack center"}, h("h2",{}, gname(c.games[i])), h("div",{class:"score-xl"}, fmt(c.games[i], c.mine[i])), next, btn(t("quit"), () => go("friend"), "ghost")));
+    next.focus({preventScroll:true});
+  },
+  chResult(c){
+    const code = encodeChallenge({games:c.games, seed:c.seed, name:state.nick, scores:c.mine});
+    const field = h("textarea",{class:"field",id:"mycode",readonly:true,"aria-label":t("myCode")}); field.value = code;
+    const copy = btn(t("copy"), () => copyText(code, copy, field), "primary back");
+    const players = [{name:state.nick, scores:c.mine, me:true}]; if (c.from) players.push({name:c.from.name, scores:c.from.scores});
+    const sorted = rank(c.games, players);
+    page(c.from ? verdict(players[0].pts - players[1].pts) : h("h1",{class:"center"}, t("result")),
+      scoreTable(c.games, sorted),
+      h("div",{class:"panel stack"}, h("h2",{}, t("myCode")), h("p",{class:"muted"}, c.from ? t("replyIt") : t("sendIt")), field, copy),
+      h("div",{class:"row center"}, btn(t("toVersus"), () => go("versus"), "big")));
+  },
+  room(){ drawRoom() }
+};
+
+
+</script>
+<script>
+"use strict";
+/* [고정] 친선대전: 도전장 코드와 실시간 방 */
+/* ---------- 도전장 코드 ---------- */
+function encodeChallenge(c){
+  const bytes = new TextEncoder().encode(JSON.stringify([1, c.games, c.seed, c.name, c.scores]));
+  return "CHALNA." + btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+const validGames = g => Array.isArray(g) && g.length >= 1 && g.length <= 3 && g.every(x => IDS.includes(x));
+function decodeChallenge(text){
+  try{
+    const m = String(text).replace(/\s+/g,"").match(/CHALNA\.([A-Za-z0-9_-]+)/); if (!m) return null;
+    const bin = atob(m[1].replace(/-/g,"+").replace(/_/g,"/"));
+    const [v, games, seed, name, scores] = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    if (v !== 1 || !validGames(games) || !Number.isInteger(seed) || typeof name !== "string" || !Array.isArray(scores) || scores.length !== games.length || !scores.every(validScore)) return null;
+    return {games, seed, from:{name:name.slice(0,12), scores}};
+  }catch(e){ return null }
+}
+
+/* ---------- 실시간 방 ---------- */
+let roomPromise = null, R = null;
+function getRoom(){
+  if (!roomPromise) roomPromise = (window.claude && window.claude.use ? window.claude.use("room") : Promise.resolve(null)).then(x => x || null, () => null);
+  return roomPromise;
+}
+function newRoomCode(){ const a = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; return Array.from({length:5}, () => a[Math.floor(Math.random()*a.length)]).join("") }
+async function enterRoom(code, host, ctx){
+  const room = await getRoom(); if (!room) throw new Error("no room");
+  const handle = await room.join("chalna-" + code.toLowerCase());
+  if (ctx.dead){ handle.leave().catch(() => {}); return }
+  const me = {n:state.nick, h:host, t:Date.now(), m:null, p:null};
+  R = {code, host, handle, me, peers:[], sub:"lobby", match:null, seen:null, scores:[], choice:defaultChoice(), since:Date.now(), error:false, off:null};
+  const mine = R;
+  go("room");
+  mine.off = handle.onPeers(ch => { if (R !== mine) return; mine.peers = ch.peers; roomChanged() }, () => { if (R !== mine) return; mine.error = true; mine.sub = "lobby"; redrawRoom() });
+  handle.presence(me).catch(() => {});
+}
+function leaveRoom(){
+  if (!R) return; const x = R; R = null;
+  try{ x.off && x.off() }catch(e){}
+  x.handle.leave().catch(() => {});
+}
+function setMe(patch){ Object.assign(R.me, patch); R.handle.presence(patch).catch(() => {}) }
+/* 다른 사람이 보낸 값은 믿지 않고 모양을 확인 */
+function people(){
+  const list = R.peers.map(p => { const x = p.presence || {}; return {peer:p.peer, me:!!p.sameTab, name: p.sameTab ? R.me.n : (typeof x.n === "string" && x.n ? x.n.slice(0,12) : "?"), host:x.h === true, t:Number(x.t) || 0, m:x.m, p:x.p} });
+  const self = list.find(p => p.me); if (self) Object.assign(self, {host:R.me.h, t:R.me.t, m:R.me.m, p:R.me.p});
+  return list.filter(p => p.t).sort((a,b) => a.t - b.t);
+}
+const hostOf = list => list.find(p => p.host);
+function readMatch(m){ return m && typeof m.id === "string" && validGames(m.g) && Number.isInteger(m.s) && Array.isArray(m.who) ? m : null }
+function progressOf(p, match){
+  const x = p && p.p;
+  if (!x || x.m !== match.id || !Array.isArray(x.r)) return {scores:[], f:0};
+  return {scores:x.r.slice(0, match.g.length).map(s => validScore(s) ? s : null), f:Number(x.f) || 0};
+}
+function matchRunning(match){
+  if (!match) return false;
+  return people().some(p => match.who.includes(p.peer) && progressOf(p, match).scores.length < match.g.length);
+}
+function roomChanged(){
+  const host = hostOf(people()), m = host && readMatch(host.m), self = people().find(p => p.me);
+  if (m && self && m.id !== R.seen && m.who.includes(self.peer) && R.sub !== "play"){
+    R.seen = m.id; R.match = m; R.scores = []; R.sub = "play"; setMe({p:{m:m.id, r:[], f:0}}); return redrawRoom();
+  }
+  if (R.sub === "play") R.updateLanes && R.updateLanes();
+  else redrawRoom();
+}
+function redrawRoom(){
+  const active = document.activeElement && document.activeElement.id;
+  screenCtx.dispose(); screenCtx = makeCtx(); view.replaceChildren(); drawRoom();
+  if (active){ const el = document.getElementById(active); el && el.focus({preventScroll:true}) }
+}
+function drawRoom(){
+  if (!R) return go("friend");
+  R.updateLanes = null;
+  if (R.sub === "play") return roomPlay();
+  if (R.sub === "result") return roomResult();
+  const list = people(), host = hostOf(list), m = host && readMatch(host.m), running = matchRunning(m);
+  const copy = btn(t("copy"), () => copyText(R.code, copy), "");
+  let note = "", action = null;
+  if (R.error) note = t("roomErr");
+  else if (R.host){
+    note = running ? t("busyHost") : list.length < 2 ? t("need2") : "";
+    action = h("div",{class:"stack"}, gameSelect(R.choice, v => R.choice = v),
+      btn(t("startMatch"), () => { setMe({m:{id:newSeed().toString(36), g:pickGames(R.choice), s:newSeed(), who:people().map(p => p.peer).slice(0,24)}}); roomChanged() }, "primary big back", {disabled:running || list.length < 2 || !IDS.length, id:"room-start"}));
+  } else if (!host){
+    if (Date.now() - R.since < 3000){ note = t("checking"); screenCtx.later(redrawRoom, 3100 - (Date.now() - R.since)) } else note = t("noHost");
+  } else note = running ? t("busy") : t("waitHost");
+  page(btn(t("back"), () => go("friend"), "ghost back"),
+    h("div",{class:"panel stack center"}, h("div",{class:"muted"}, t("roomCode")), h("div",{class:"row center"}, h("span",{class:"code",id:"code"}, R.code), copy)),
+    h("div",{class:"panel stack"}, h("h2",{}, t("players") + " " + list.length), h("div",{class:"row"}, list.map(p => h("span",{class:"chip"}, p.name + (p.me ? " (" + t("me") + ")" : "") + (p.host ? " · " + t("host") : "")))), action, h("p",{class:"muted",role:"status"}, note)));
+}
+function roomPlay(){
+  const match = R.match, i = R.scores.length, id = match.g[i], mine = R;
+  const lanes = h("div",{class:"lanes"}), rows = new Map();
+  R.updateLanes = () => {
+    const list = people();
+    match.who.forEach(peer => {
+      const p = list.find(x => x.peer === peer);
+      let row = rows.get(peer);
+      if (!row){ if (!p) return; row = lane(p.name, p.me); rows.set(peer, row); lanes.append(row.el) }
+      if (!p) return row.set(0, t("gone"));
+      const pr = progressOf(p, match), n = pr.scores.length, full = n >= match.g.length;
+      row.set(full ? 1 : pr.f, full ? t("finished") : t("round",{i:n+1, n:match.g.length}) + (n ? " · " + fmt(match.g[n-1], pr.scores[n-1]) : ""));
+    });
+  };
+  let last = 0;
+  playRound({id, seed:roundSeed(match.s,i), label:t("friend") + " · " + t("round",{i:i+1,n:match.g.length}), quitTo:"friend", side:lanes,
+    onReport:r => { const now = performance.now(); if (now - last < 120 && r.frac < 1) return; last = now; setMe({p:{m:match.id, r:mine.scores, f:r.frac || 0}}); mine.updateLanes && mine.updateLanes() },
+    onDone:score => { mine.scores = [...mine.scores, score]; setMe({p:{m:match.id, r:mine.scores, f:0}}); mine.sub = "result"; redrawRoom() }});
+  R.updateLanes();
+}
+function roomResult(){
+  const match = R.match, n = match.g.length, list = people(), done = R.scores.length >= n;
+  const players = match.who.map(peer => { const p = list.find(x => x.peer === peer); if (!p) return null; return {name:p.name, me:p.me, scores:p.me ? R.scores : progressOf(p, match).scores} }).filter(Boolean);
+  const waiting = players.some(p => p.scores.length < n);
+  const sorted = rank(match.g, players), self = players.find(p => p.me);
+  let head;
+  if (!done) head = h("div",{class:"score-xl center"}, fmt(match.g[R.scores.length-1], R.scores[R.scores.length-1]));
+  else if (waiting) head = h("h2",{class:"center"}, t("waitOthers"));
+  else { const best = sorted[0].pts, tie = sorted.filter(p => p.pts === best).length > 1; head = verdict(self && self.pts === best ? (tie ? 0 : 1) : -1) }
+  const action = !done ? btn(t("next"), () => { R.sub = "play"; setMe({p:{m:match.id, r:R.scores, f:0}}); redrawRoom() }, "primary big", {id:"next"})
+                       : btn(t("toLobby"), () => { R.sub = "lobby"; roomChanged() }, "primary big", {id:"lobby"});
+  page(head, done && !waiting ? h("div",{class:"center muted"}, t("finalRank")) : null, scoreTable(match.g, sorted), h("div",{class:"row center"}, action, btn(t("quit"), () => go("friend"), "big")));
+}
+
+/* games/index.js가 게임을 다 불러오면 부른다 */
+function boot(){ go("nick"); getRoom() }
+
+</script>
+<script>
+/* 에임 테스트: 표적 25개 맞히기. 점수 = 표적 하나당 평균 ms (낮을수록 좋음) */
+Arena.addGame({
+  id: "aim",
+  better: "low",
+  ai: { easy:[780,60], normal:[590,45], hard:[450,30], duration: s => s*25, steps: 25 },
+  text: {
+    ko:{name:"에임 테스트", desc:"표적 25개를 최대한 빨리 맞혀요. 빗나가면 +150ms", unit:"ms", status:"{hit} / {all} · 빗나감 {miss}", target:"시작"},
+    zh:{name:"瞄准测试", desc:"尽快击中25个靶子。打偏+150ms", unit:"ms", status:"{hit} / {all} · 未命中 {miss}", target:"开始"},
+    ja:{name:"エイムテスト", desc:"25個の的をできるだけ速く撃つ。外すと+150ms", unit:"ms", status:"{hit} / {all} · ミス {miss}", target:"開始"},
+    en:{name:"Aim Test", desc:"Hit 25 targets as fast as you can. A miss adds 150ms", unit:"ms", status:"{hit} / {all} · Misses {miss}", target:"Start"}
+  },
+  icon: '<circle cx="75" cy="38" r="30" fill="#ff5a6e"/><circle cx="75" cy="38" r="20" fill="#fff"/><circle cx="75" cy="38" r="10" fill="#ff5a6e"/>',
+  css: `
+.field-aim{position:absolute;inset:0;cursor:crosshair}
+.target{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:0;padding:0;cursor:crosshair;background:radial-gradient(circle,#fff 0 7px,var(--target) 8px 16px,#fff 17px 21px,var(--target) 22px)}
+.target.start{width:110px;height:110px;margin:-55px 0 0 -55px;background:var(--target);color:#2a050b;font-weight:700;font-size:18px}`,
+  play(g){
+    const N = 25, spots = [];
+    let prev = {x:.5, y:.5};
+    while (spots.length < N){
+      const p = {x:.06 + g.random()*.88, y:.1 + g.random()*.8};
+      if (Math.hypot(p.x-prev.x, (p.y-prev.y)*.55) < .2) continue;
+      spots.push(p); prev = p;
+    }
+    const field = g.el("div",{class:"field-aim"});
+    let hit = 0, miss = 0, t0 = 0;
+    const show = () => g.status(g.t("status",{hit, all:N, miss}));
+    function spawn(){
+      const el = g.el("button",{type:"button",class:"target","aria-label":"target"});
+      el.style.left = spots[hit].x*100 + "%"; el.style.top = spots[hit].y*100 + "%";
+      g.press(el, e => {
+        e.stopPropagation(); if (!g.alive) return;
+        hit++; el.remove(); show(); g.progress(hit/N);
+        if (hit === N) g.finish((performance.now() - t0 + miss*150) / N); else spawn();
+      });
+      field.replaceChildren(el);
+    }
+    const first = g.el("button",{type:"button",class:"target start"}, g.t("target"));
+    first.style.left = "50%"; first.style.top = "50%";
+    g.press(first, e => { e.stopPropagation(); t0 = performance.now(); g.clockStarted(); show(); spawn() });
+    g.press(field, () => { if (t0 && hit < N){ miss++; show() } });
+    field.append(first); g.show(field); show();
+  }
+});
+
+</script>
+<script>
+/* 반응속도: 초록색이 되면 클릭, 5번 평균 ms (낮을수록 좋음) */
+Arena.addGame({
+  id: "reaction",
+  better: "low",
+  ai: { easy:[375,30], normal:[292,20], hard:[232,12], tick: s => Math.round(s + (Math.random()-.5)*50) + "ms" },
+  text: {
+    ko:{name:"반응속도", desc:"화면이 초록색이 되면 바로 클릭. 5번 평균", unit:"ms", waitGreen:"초록색이 되면 클릭", clickNow:"지금!", tooSoon:"너무 빨랐어요. 클릭해서 다시", trial:"클릭해서 계속"},
+    zh:{name:"反应速度", desc:"屏幕变绿立刻点击。取5次平均", unit:"ms", waitGreen:"变绿后点击", clickNow:"就是现在！", tooSoon:"太早了。点击重试", trial:"点击继续"},
+    ja:{name:"反応速度", desc:"画面が緑になったらすぐクリック。5回の平均", unit:"ms", waitGreen:"緑になったらクリック", clickNow:"今！", tooSoon:"早すぎます。クリックしてやり直し", trial:"クリックして次へ"},
+    en:{name:"Reaction Time", desc:"Click the moment it turns green. Average of 5", unit:"ms", waitGreen:"Click when it turns green", clickNow:"Now!", tooSoon:"Too soon. Click to retry", trial:"Click to continue"}
+  },
+  icon: '<rect x="15" y="14" width="56" height="48" rx="6" fill="#b92c45"/><rect x="79" y="14" width="56" height="48" rx="6" fill="#10874f"/>',
+  css: `
+.pad{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:0;width:100%;color:#fff;background:var(--arena)}
+.pad.wait{background:var(--stop)} .pad.go{background:var(--go)} .pad.early{background:var(--arena2)}`,
+  play(g){
+    const times = []; let mode = "idle", t0 = 0, token = 0;
+    const pad = g.el("button",{type:"button",class:"pad"});
+    const paint = (cls, big, small) => { pad.className = "pad " + cls; pad.replaceChildren(g.el("span",{class:"huge"}, big), small ? g.el("span",{}, small) : "") };
+    const show = () => g.status(`${times.length} / 5` + (times.length ? " · " + times.map(x => x+"ms").join("  ") : ""));
+    function wait(){
+      mode = "wait"; paint("wait", "···", g.t("waitGreen"));
+      const mine = ++token;
+      g.later(() => g.frame(() => { if (mine !== token || mode !== "wait") return; mode = "go"; paint("go", g.t("clickNow")); t0 = performance.now() }), 1300 + g.random()*2400);
+    }
+    function hit(){
+      if (!g.alive) return;
+      if (mode === "idle" || mode === "shown" || mode === "early") return wait();
+      const ms = Math.round(performance.now() - t0);
+      if (mode === "wait" || ms < 100){ token++; mode = "early"; return paint("early", "!", g.t("tooSoon")) }
+      if (mode !== "go") return;
+      times.push(ms); show(); g.progress(times.length/5);
+      if (times.length === 5){
+        mode = "end";
+        const avg = Math.round(times.reduce((a,b) => a+b) / 5);
+        paint("", avg + "ms", g.t("avg")); g.later(() => g.finish(avg), 900);
+      } else { mode = "shown"; paint("", ms + "ms", g.t("trial")) }
+    }
+    g.press(pad, hit);
+    g.on(pad, "keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat){ e.preventDefault(); hit() } });
+    paint("", g.t("clickStart"), g.t("desc")); g.show(pad); show(); pad.focus({preventScroll:true});
+  }
+});
+
+</script>
+<script>
+/* 숫자 기억: 잠깐 보인 숫자를 입력. 점수 = 맞힌 최대 자릿수 (높을수록 좋음) */
+Arena.addGame({
+  id: "number",
+  better: "high",
+  ai: { easy:[5.5,.8], normal:[8,.9], hard:[11,1] },
+  text: {
+    ko:{name:"숫자 기억", desc:"잠깐 보인 숫자를 그대로 입력해요", unit:"자리", remember:"숫자를 기억하세요", whatNum:"무슨 숫자였나요?"},
+    zh:{name:"数字记忆", desc:"输入刚刚闪过的数字", unit:"位", remember:"记住这串数字", whatNum:"刚才是什么数字？"},
+    ja:{name:"数字記憶", desc:"一瞬表示された数字を入力する", unit:"桁", remember:"数字を覚えてください", whatNum:"何の数字でしたか？"},
+    en:{name:"Number Memory", desc:"Type the number you just saw", unit:" digits", remember:"Remember the number", whatNum:"What was the number?"}
+  },
+  icon: '<text x="75" y="52" text-anchor="middle" font-size="40" font-weight="700" letter-spacing="6" fill="currentColor">7392</text>',
+  play(g){
+    function level(n){
+      const r = g.randomFor(n); let num = "";
+      for (let i = 0; i < n; i++) num += Math.floor(r()*10);
+      const ms = 900 + n*450;
+      g.status(g.t("level",{n})); g.level(n, Math.min(1, (n-3)/10));
+      const bar = g.el("i"); bar.style.animationDuration = ms + "ms";
+      g.show(g.el("div",{class:"hint"}, g.t("remember")), g.el("div",{class:"huge"}, num), g.el("div",{class:"timebar"}, bar));
+      g.later(() => ask(n, num), ms);
+    }
+    function ask(n, num){
+      const input = g.el("input",{class:"answer",id:"answer",inputmode:"numeric",autocomplete:"off",maxlength:"24","aria-label":g.t("whatNum"),onpaste:e => e.preventDefault()});
+      const form = g.el("form",{class:"stack center"}, g.el("div",{class:"mid"}, g.t("whatNum")), input, g.el("button",{type:"submit",class:"btn big"}, g.t("submit")));
+      g.on(form, "submit", e => {
+        e.preventDefault();
+        const got = input.value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g, "");
+        if (!got) return input.focus();
+        if (got === num){
+          g.show(g.el("div",{class:"huge"}, "○"), g.el("div",{class:"mid"}, g.t("correct")));
+          g.later(() => n >= 20 ? g.finish(20) : level(n+1), 700);
+        } else {
+          const b = g.button(g.t("seeScore"), () => g.finish(n > 3 ? n-1 : 0));
+          g.show(g.el("div",{class:"mid"}, g.t("wrong")), g.el("div",{class:"hint"}, g.t("answer")), g.el("div",{class:"mid num"}, num), g.el("div",{class:"hint"}, g.t("yours")), g.el("div",{class:"mid num"}, got), b);
+          b.focus({preventScroll:true});
+        }
+      });
+      g.show(form); input.focus({preventScroll:true});
+    }
+    g.intro(() => level(3));
+  }
+});
+
+</script>
+<script>
+/* 순서 기억: 켜진 칸을 같은 순서로 클릭. 점수 = 성공한 최대 길이 (높을수록 좋음) */
+Arena.addGame({
+  id: "sequence",
+  better: "high",
+  ai: { easy:[5,1], normal:[8,1.2], hard:[12,1.4] },
+  text: {
+    ko:{name:"순서 기억", desc:"켜진 칸을 같은 순서로 눌러요", unit:"칸", watch:"잘 보세요", yourTurn:"같은 순서로 누르세요"},
+    zh:{name:"顺序记忆", desc:"按相同顺序点击亮起的格子", unit:"格", watch:"看仔细", yourTurn:"按相同顺序点击"},
+    ja:{name:"順番記憶", desc:"光ったマスを同じ順に押す", unit:"マス", watch:"よく見てください", yourTurn:"同じ順番で押してください"},
+    en:{name:"Sequence Memory", desc:"Repeat the tiles in the order they lit up", unit:" tiles", watch:"Watch closely", yourTurn:"Repeat the order"}
+  },
+  icon: [0,1,2,3,4,5,6,7,8].map(i => `<rect x="${39+(i%3)*25}" y="${2+Math.floor(i/3)*25}" width="21" height="21" rx="4" fill="${[0,4,5].includes(i) ? "#7d9bff" : "#2c3763"}"/>`).join(""),
+  css: `
+.tiles{display:grid;grid-template-columns:repeat(3,110px);gap:12px}
+.tiles .cell{height:110px}
+@media (max-width:620px){.tiles{grid-template-columns:repeat(3,minmax(0,90px))} .tiles .cell{height:90px;width:90px}}`,
+  play(g){
+    const seq = [];
+    while (seq.length < 25){ const x = Math.floor(g.random()*9); if (x !== seq[seq.length-1]) seq.push(x) }
+    let len = 3, pos = 0, open = false;
+    const msg = g.el("div",{class:"mid"});
+    const cells = Array.from({length:9}, (_, i) => { const c = g.el("button",{type:"button",class:"cell","aria-label":String(i+1)}); g.press(c, () => tap(i)); return c });
+    function flash(c, cls, ms){ c.classList.add(cls); g.later(() => c.classList.remove(cls), ms) }
+    function round(){
+      open = false; pos = 0; msg.textContent = g.t("watch");
+      g.status(g.t("level",{n:len})); g.level(len, Math.min(1, (len-3)/10));
+      for (let i = 0; i < len; i++) g.later(() => flash(cells[seq[i]], "lit", 380), 600 + i*560);
+      g.later(() => { open = true; msg.textContent = g.t("yourTurn") }, 600 + len*560);
+    }
+    function tap(i){
+      if (!open || !g.alive) return;
+      if (i !== seq[pos]){
+        open = false; flash(cells[i], "bad", 1200); flash(cells[seq[pos]], "good", 1200); msg.textContent = g.t("wrong");
+        const score = len > 3 ? len-1 : 0;
+        return g.later(() => g.finish(score), 1300);
+      }
+      flash(cells[i], "lit", 160); pos++;
+      if (pos < len) return;
+      open = false; msg.textContent = g.t("correct");
+      if (len >= 25) return g.later(() => g.finish(25), 700);
+      len++; g.later(round, 700);
+    }
+    g.intro(() => { g.show(msg, g.el("div",{class:"tiles"}, cells)); round() });
+  }
+});
+
+</script>
+<script>
+/* 침팬지 테스트: 1을 누르면 숫자가 가려진다. 점수 = 성공한 최대 개수 (높을수록 좋음) */
+Arena.addGame({
+  id: "chimp",
+  better: "high",
+  ai: { easy:[6,.8], normal:[8.6,1], hard:[12,1.1] },
+  text: {
+    ko:{name:"침팬지 테스트", desc:"1을 누르면 숫자가 가려져요. 순서대로 클릭", unit:"개", hint:"1부터 순서대로 누르세요"},
+    zh:{name:"黑猩猩测试", desc:"点击1后数字会隐藏，按顺序点完", unit:"个", hint:"从1开始按顺序点击"},
+    ja:{name:"チンパンジーテスト", desc:"1を押すと数字が隠れる。順番にクリック", unit:"個", hint:"1から順に押してください"},
+    en:{name:"Chimp Test", desc:"Numbers hide after you click 1. Finish in order", unit:" numbers", hint:"Click in order, starting from 1"}
+  },
+  icon: [[18,10,"1"],[62,40,""],[104,6,""]].map(([x,y,n]) => `<rect x="${x}" y="${y}" width="30" height="30" rx="5" fill="${n ? "#2c3763" : "#eef1ff"}"/>${n ? `<text x="${x+15}" y="${y+22}" text-anchor="middle" font-size="19" font-weight="700" fill="#eef1ff">${n}</text>` : ""}`).join(""),
+  css: `
+.chimp{display:grid;grid-template-columns:repeat(8,minmax(0,72px));grid-auto-rows:72px;gap:10px;width:100%;justify-content:center}
+.chimp .cell.empty{visibility:hidden}
+.chimp .cell.masked{background:var(--arena-ink);color:transparent}
+@media (max-width:620px){.chimp{grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:48px;gap:4px}}`,
+  play(g){
+    function level(n){
+      const spots = g.shuffle([...Array(40).keys()], g.randomFor(n)).slice(0, n);
+      let next = 1, over = false; const cells = [];
+      g.status(g.t("level",{n})); g.level(n, Math.min(1, (n-4)/10));
+      for (let i = 0; i < 40; i++){
+        const v = spots.indexOf(i) + 1;
+        const c = g.el("button",{type:"button",class:"cell" + (v ? "" : " empty"),tabindex: v ? null : "-1"}, v || "");
+        if (v) g.press(c, () => {
+          if (over || !g.alive) return;
+          if (v !== next){
+            over = true; cells.forEach(x => x.el.classList.remove("masked")); c.classList.add("bad");
+            const score = n > 4 ? n-1 : 0;
+            return g.later(() => g.finish(score), 1500);
+          }
+          if (v === 1) cells.forEach(x => { if (x.v !== 1) x.el.classList.add("masked") });
+          c.classList.add("empty"); next++;
+          if (next > n){ over = true; g.later(() => n >= 20 ? g.finish(20) : level(n+1), 600) }
+        });
+        cells.push({el:c, v});
+      }
+      g.show(g.el("div",{class:"hint"}, g.t("hint")), g.el("div",{class:"chimp"}, cells.map(x => x.el)));
+    }
+    g.intro(() => level(4));
+  }
+});
+
+</script>
+<script>
+/* 1부터 25: 순서대로 클릭. 점수 = 걸린 초 (낮을수록 좋음), 실수는 +0.5초 */
+Arena.addGame({
+  id: "order",
+  better: "low",
+  decimals: 2,
+  ai: { easy:[42,3.5], normal:[29,2.5], hard:[20,1.5], duration: s => s*1000, steps: 25 },
+  text: {
+    ko:{name:"1부터 25", desc:"1부터 25까지 순서대로 눌러요. 실수는 +0.5초", unit:"초", nextNum:"다음 숫자 {n}", mistakes:"실수 {n} (+0.5초씩)"},
+    zh:{name:"1到25", desc:"按顺序点击1到25。失误+0.5秒", unit:"秒", nextNum:"下一个数字 {n}", mistakes:"失误 {n}（每次+0.5秒）"},
+    ja:{name:"1から25", desc:"1から25まで順に押す。ミスは+0.5秒", unit:"秒", nextNum:"次の数字 {n}", mistakes:"ミス {n}（1回+0.5秒）"},
+    en:{name:"1 to 25", desc:"Click 1 through 25 in order. A mistake adds 0.5s", unit:"s", nextNum:"Next number {n}", mistakes:"Mistakes {n} (+0.5s each)"}
+  },
+  icon: '<text x="75" y="52" text-anchor="middle" font-size="38" font-weight="700" fill="currentColor">1→25</text>',
+  css: `
+.order{display:grid;grid-template-columns:repeat(5,76px);grid-auto-rows:76px;gap:8px}
+.order .cell.done{opacity:.22}
+@media (max-width:620px){.order{grid-template-columns:repeat(5,56px);grid-auto-rows:56px;gap:5px}}`,
+  play(g){
+    g.intro(() => {
+      const nums = g.shuffle(Array.from({length:25}, (_, i) => i+1));
+      let next = 1, bad = 0; const t0 = performance.now(); g.clockStarted();
+      const elapsed = () => (performance.now() - t0)/1000 + bad*.5;
+      const clock = g.el("div",{class:"mid num"});
+      const tick = () => { if (next <= 25) clock.textContent = elapsed().toFixed(1) + g.t("unit") };
+      const show = () => g.status(g.t("nextNum",{n:Math.min(next,25)}) + " · " + g.t("mistakes",{n:bad}));
+      const grid = g.el("div",{class:"order"}, nums.map(v => {
+        const c = g.el("button",{type:"button",class:"cell"}, v);
+        g.press(c, () => {
+          if (!g.alive || v < next) return;
+          if (v !== next){ bad++; c.classList.add("bad"); g.later(() => c.classList.remove("bad"), 200); return show() }
+          c.classList.add("done"); next++; g.progress((next-1)/25); show();
+          if (next > 25){ const score = elapsed(); clock.textContent = score.toFixed(2) + g.t("unit"); g.later(() => g.finish(score), 600) }
+        });
+        return c;
+      }));
+      g.show(clock, grid); tick(); show(); g.every(tick, 100);
+    });
+  }
+});
+
+</script>
+<script>
+/* 켜 둘 게임 목록. 위에서부터 화면에 순서대로 나온다.
+   게임을 빼려면 그 줄을 지우고, 새 게임은 games/<id>.js를 만든 뒤 id를 한 줄 추가한다. */
+Arena.load([
+  "aim",
+  "reaction",
+  "number",
+  "sequence",
+  "chimp",
+  "order",
+  /* 새 게임은 이 줄 위에 */
+]);
+
+</script>
+
+
+</body></html>
